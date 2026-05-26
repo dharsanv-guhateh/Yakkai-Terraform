@@ -1,0 +1,23 @@
+FROM alpine:3.18
+
+# 1. Install system utilities, compatibility layers, Python3, and Pip
+RUN apk add --no-cache curl unzip bash libc6-compat python3 py3-pip
+
+# 2. Install Python modules via apk (highly stable on Alpine) + fallback pip
+RUN apk add --no-cache py3-flask py3-boto3 py3-redis || pip3 install --no-cache-dir flask redis boto3
+RUN pip3 install --no-cache-dir celery
+
+# 3. Install Terraform
+RUN curl -SL https://releases.hashicorp.com/terraform/1.5.0/terraform_1.5.0_linux_amd64.zip -o terraform.zip && \
+    unzip terraform.zip && mv terraform /usr/local/bin/ && rm terraform.zip
+
+# 4. Install Terragrunt
+RUN curl -SL https://github.com/gruntwork-io/terragrunt/releases/download/v0.48.5/terragrunt_linux_amd64 -o terragrunt && \
+    chmod +x terragrunt && mv terragrunt /usr/local/bin/
+
+# Bake modules permanently inside the runner image
+COPY ./modules /usr/src/modules
+
+# 5. Set working directory and copy your app logic cleanly
+WORKDIR /app
+COPY app.py /app/app.py

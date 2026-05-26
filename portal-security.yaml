@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sre-web-portal
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web-portal
+  template:
+    metadata:
+      labels:
+        app: web-portal
+    spec:
+      containers:
+      - name: web-ui
+        image: docker.io/library/cloud-ui:v30
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 5000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sre-task-workers
+  namespace: default
+spec:
+  replicas: 3  # <-- Scale this up to handle high concurrent user volume
+  selector:
+    matchLabels:
+      app: task-worker
+  template:
+    metadata:
+      labels:
+        app: task-worker
+    spec:
+      containers:
+      - name: worker
+        image: docker.io/library/cloud-ui:v30 # Reuses the same bundle image layer
+        imagePullPolicy: Never
+        command: ["celery", "-A", "app.celery_app", "worker", "--loglevel=info", "--concurrency=1"]
+        volumeMounts:
+        - name: infra-volume
+          mountPath: /infra
+      volumes:
+      - name: infra-volume
+        hostPath:
+          path: /home/dharsanv/my-infra
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sre-portal-service
+  namespace: default
+spec:
+  type: NodePort
+  selector:
+    app: web-portal
+  ports:
+    - port: 5000
+      targetPort: 5000
+      nodePort: 30500

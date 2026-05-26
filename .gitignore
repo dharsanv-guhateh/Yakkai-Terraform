@@ -1,0 +1,18 @@
+# Local terraform/terragrunt state and binaries
+.terraform/
+.terragrunt-cache/
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+
+# Crash logs and credentials
+crash.log
+*.tfvars
+*.tfvars.json
+.secrets/
+
+# Python environment and runtime caches
+__pycache__/
+*.pyc
+.env
+venv/
